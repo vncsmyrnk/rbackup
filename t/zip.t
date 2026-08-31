@@ -83,7 +83,7 @@ echo "$@" >> '$tmpdir'/du-calls' > $tmpdir/du
 
   [&d='compact with no valid paths fails' &f={
     var tmpdir = (os:temp-dir)
-    var err = ?(zip:compact $tmpdir/out.zip [$tmpdir/nonexistent])
+    var err = ?(zip:compact $tmpdir/out.zip [$tmpdir/nonexistent] 2>/dev/null)
     var is-err = (not-eq $err $ok)
     tap:assert $is-err
     os:remove-all $tmpdir
