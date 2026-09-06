@@ -6,7 +6,7 @@ var rbackup-spec = [
   [&short=k &long=keep &arg-required &default-value=1 &env="RBACKUP_KEEP_COUNT"]
   [&short=p &long=prefix &arg-required &default-value="backup" &env="RBACKUP_FILE_PREFIX"]
   [&short=i &long=index &arg-required &default-value=0]
-  [&long=range &arg-required]
+  [&short=g &long=range &arg-required]
   [&short=d &long=dry-run &default-value=$false]
   [&short=j &long=junk-paths &default-value=$false &env="RBACKUP_JUNK_PATHS"]
   [&short=h &long=help &default-value=$false]

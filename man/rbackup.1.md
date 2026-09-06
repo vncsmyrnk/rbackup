@@ -60,7 +60,7 @@ rbackup - simple encrypted backup manager written in Elvish and built on top of 
 -i, --index *INDEX*
 : Specify the index of the backup file to fetch or delete. Defaults to `0` (the most recent backup archive). Ignored when `--range` is set.
 
---range *RANGE*
+-g, --range *RANGE*
 : Select a range of backup files to fetch or delete, in `MIN-MAX` format (zero-based, `MAX` exclusive). `$` can be used as `MAX` to select through the oldest backup (e.g. `0-$` selects all backups). Overrides `--index`.
 
 -d, --dry-run
