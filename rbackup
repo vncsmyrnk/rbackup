@@ -14,7 +14,7 @@ use re
 fn filter-files {|files index range|
   var files-count = (count $files)
   var filtered-files = []
-  if (re:match '^\d+-[\d$]+' $range) {
+  if (and (not-eq $range $nil) (re:match '^\d+-[\d$]+' $range)) {
     var range = [(re:split '-' $range)]
     var max = (num (str:replace '$' (to-string $files-count) $range[1]))
     var min = (num $range[0])
@@ -22,7 +22,7 @@ fn filter-files {|files index range|
       fail "invalid range value."
     }
     set filtered-files = $files[$range[0]..(str:replace '$' (to-string $files-count) $range[1])]
-  } elif (eq $range '') {
+  } elif (eq $range $nil) {
     if (< $files-count $index) {
       fail "index not found."
     }
@@ -68,7 +68,7 @@ var subcommands = [
   &gc=[
     &f={|_ opts|
       var files = [(rclone:fetch-files $opts[remote] $opts[prefix])]
-      var keep-count = (num $opts[keep-count])
+      var keep-count = (num $opts[keep])
       var files-to-garbage-collect = []
       if (> (count $files) $keep-count) {
         set files-to-garbage-collect = $files[$keep-count..]
@@ -162,7 +162,12 @@ var subcommands = [
   ]
 ]
 fn main {
-  var opts subcommand paths = (rbackup-flag:parse $@args)
+  var opts positional = (rbackup-flag:parse $rbackup-flag:rbackup-spec $@args)
+  if (== (count $positional) 0) {
+    fail "a valid subcommand is necessary."
+  }
+
+  var subcommand = $positional[0]
   var has-subcommand = (has-key $subcommands $subcommand)
   if (and (put $opts[help]) (not $has-subcommand)) {
     echo 'Simple rclone wrapper for managing backups.'
@@ -171,22 +176,18 @@ fn main {
     exit 0
   }
 
-  if (eq $subcommand "") {
-    fail "a valid subcommand is necessary."
-  }
-
   var action = $subcommands[$subcommand]
   if (put $opts[help]) {
     echo 'Usage: '$action[usage]
     exit 0
   }
 
-  if (and (eq $opts[remote] "") (put $action[requires-remote])) {
+  if (and (eq $opts[remote] $nil) (put $action[requires-remote])) {
     fail "you need to specify the rclone remote."
   }
 
   var f~ = $action[f]
-  $f~ $paths $opts
+  $f~ $positional[1..] $opts
 }
 
 var e = ?(main)

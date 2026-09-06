@@ -1,66 +1,60 @@
 use str
 use flag
 
-fn parse {|@argv|
-  var rclone-remote = ""
-  if (has-env RBACKUP_RCLONE_REMOTE) {
-    set rclone-remote = (get-env RBACKUP_RCLONE_REMOTE)
+var rbackup-spec = [
+  [&short=r &long=remote &arg-required &env="RBACKUP_RCLONE_REMOTE"]
+  [&short=k &long=keep &arg-required &default-value=1 &env="RBACKUP_KEEP_COUNT"]
+  [&short=p &long=prefix &arg-required &default-value="backup" &env="RBACKUP_FILE_PREFIX"]
+  [&short=i &long=index &arg-required &default-value=0]
+  [&long=range &arg-required]
+  [&short=d &long=dry-run &default-value=$false]
+  [&short=j &long=junk-paths &default-value=$false &env="RBACKUP_JUNK_PATHS"]
+  [&short=h &long=help &default-value=$false]
+]
+
+fn parse {|spec @argv|
+  if (== (count $argv) 0) {
+    fail "no arguments provided."
+  }
+  var parsed-opts positional = (flag:parse-getopt $argv $spec)
+
+  var opts = [&]
+  for s $spec {
+    var name
+    if (has-key $s long) {
+      set name = $s[long]
+    } else {
+      set name = $s[short]
+    }
+    var default-value = $nil
+    if (has-key $s default-value) {
+      set default-value = $s[default-value]
+    }
+    if (and (has-key $s env) (has-env $s[env])) {
+      var env-value = (get-env $s[env])
+      if (and (not-eq $default-value $nil) (eq (kind-of $default-value) 'bool')) {
+        set default-value = (or (eq $env-value 'true') (eq $env-value '1'))
+      } else {
+        set default-value = $env-value
+      }
+    }
+    set opts = (assoc $opts $name $default-value)
   }
 
-  var backup-file-prefix = "backup"
-  if (has-env RBACKUP_FILE_PREFIX) {
-    set backup-file-prefix = (get-env RBACKUP_FILE_PREFIX)
-  }
-
-  var keep-count = 1
-  if (has-env RBACKUP_KEEP_COUNT) {
-    set keep-count = (get-env RBACKUP_KEEP_COUNT)
-  }
-
-  var junk-paths = $false
-  if (has-env RBACKUP_JUNK_PATHS) {
-    var v = (get-env RBACKUP_JUNK_PATHS)
-    if (or (eq $v "1") (eq $v "true")) {
-      set junk-paths = $true
+  for a $parsed-opts {
+    var name
+    if (has-key $a[spec] long) {
+      set name = $a[spec][long]
+    } else {
+      set name = $a[spec][short]
+    }
+    var current-value = $opts[$name]
+    if (and (kind-of $current-value 'bool') (eq $a[arg] '')) {
+      set opts[$name] = $true
+    } else {
+      set opts[$name] = $a[arg]
     }
   }
 
-  var opts = [
-    &remote=$rclone-remote &help=$false &dry-run=$false
-    &keep-count=$keep-count &prefix=$backup-file-prefix
-    &junk-paths=$junk-paths &index=0 &range=""
-  ]
-
-  var opts-spec = [
-    [&short=r &long=remote &arg-required]
-    [&short=k &long=keep &arg-required]
-    [&short=p &long=prefix &arg-required]
-    [&short=i &long=index &arg-required]
-    [&long=range &arg-required]
-    [&short=d &long=dry-run]
-    [&short=j &long=junk-paths]
-    [&short=h &long=help]
-  ]
-  var parsed-opts positional = (flag:parse-getopt $argv $opts-spec)
-
-  for o $parsed-opts {
-    var value = $o[arg]
-    if (eq $value '') {
-      set value = $true
-    }
-    set opts[$o[spec][long]] = $value
-  }
-
-  if (> (count $positional) 1) {
-    put $opts $positional[0] $positional[1..]
-    return
-  }
-
-  var first-positional
-  if (== (count $positional) 0) {
-    put $opts '' []
-    return
-  }
-
-  put $opts $positional[0] []
+  put $opts $positional
 }
